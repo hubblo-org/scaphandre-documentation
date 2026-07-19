@@ -1,0 +1,388 @@
+<!DOCTYPE HTML>
+<html lang="en" class="hubblo sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>How to start implementing a new sensor - Scaphandre documentation</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="Extensible and lightweight monitoring agent for energy consumption metrics">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../css/variables-ca0660ea.css">
+        <link rel="stylesheet" href="../css/general-db118a67.css">
+        <link rel="stylesheet" href="../css/chrome-c93f3380.css">
+        <link rel="stylesheet" href="../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../fonts/fonts-2e45d585.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../";
+            const default_light_theme = "hubblo";
+            const default_dark_theme = "hubblo";
+            window.path_to_searchindex_js = "../searchindex-040e180e.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../toc-933ede68.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('hubblo')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- Logo -->
+            <div class="sidebar-logo-container">
+                <img class="sidebar-logo"
+                    src="../logo.svg"
+                    alt="Scaphandre documentation"
+                    onerror="this.src='../logo.png'; this.onerror=function(){this.style.display='none'}">
+            </div>
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class="fa-svg">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4H21V6H3V4ZM3 11H21V13H3V11ZM3 18H21V20H3V18Z"></path></svg>
+                            </span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class="fa-svg">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4.9967V7.9967H19V4.9967H5ZM4 2.9967H20C20.5523 2.9967 21 3.44442 21 3.9967V8.9967C21 9.54899 20.5523 9.9967 20 9.9967H4C3.44772 9.9967 3 9.54899 3 8.9967V3.9967C3 3.44442 3.44772 2.9967 4 2.9967ZM6 11.9967H12C12.5523 11.9967 13 12.4444 13 12.9967V15.9967H14V21.9967H10V15.9967H11V13.9967H5C4.44772 13.9967 4 13.549 4 12.9967V10.9967H6V11.9967ZM17.7322 13.7289L19.5 11.9612L21.2678 13.7289C22.2441 14.7052 22.2441 16.2882 21.2678 17.2645C20.2915 18.2408 18.7085 18.2408 17.7322 17.2645C16.7559 16.2882 16.7559 14.7052 17.7322 13.7289Z"></path></svg>
+                            </span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-hubblo">Hubblo</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class="fa-svg">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M18.031 16.6168L22.3137 20.8995L20.8995 22.3137L16.6168 18.031C15.0769 19.263 13.124 20 11 20C6.032 20 2 15.968 2 11C2 6.032 6.032 2 11 2C15.968 2 20 6.032 20 11C20 13.124 19.263 15.0769 18.031 16.6168ZM16.0247 15.8748C17.2475 14.6146 18 12.8956 18 11C18 7.1325 14.8675 4 11 4C7.1325 4 4 7.1325 4 11C4 14.8675 7.1325 18 11 18C12.8956 18 14.6146 17.2475 15.8748 16.0247L16.0247 15.8748Z"></path></svg>
+                            </span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Scaphandre documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../print.html" title="Print this book" aria-label="Print this book">
+                            <span class="fa-svg">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17 2C17.5523 2 18 2.44772 18 3V7H21C21.5523 7 22 7.44772 22 8V18C22 18.5523 21.5523 19 21 19H18V21C18 21.5523 17.5523 22 17 22H7C6.44772 22 6 21.5523 6 21V19H3C2.44772 19 2 18.5523 2 18V8C2 7.44772 2.44772 7 3 7H6V3C6 2.44772 6.44772 2 7 2H17ZM16 17H8V20H16V17ZM20 9H4V17H6V16C6 15.4477 6.44772 15 7 15H17C17.5523 15 18 15.4477 18 16V17H20V9ZM8 10V12H5V10H8ZM16 4H8V7H16V4Z"></path></svg>
+                            </span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="how-to-start-implementing-a-new-sensor"><a class="header" href="#how-to-start-implementing-a-new-sensor">How To Start Implementing A New Sensor</a></h1>
+<p>This guide provides an overview of the internal architecture of sensors and the steps to implement a new sensor without touching exporter code.</p>
+<h2 id="important-structs-and-traits"><a class="header" href="#important-structs-and-traits">Important Structs and Traits</a></h2>
+<p>First an overview of the the structs and traits defined in sensors/mod.rs.</p>
+<pre><code class="language-rust noplayground">pub struct Record {
+    pub timestamp: Duration,
+    pub value: String,
+    pub unit: units::Unit,
+}</code></pre>
+<p><code>Record</code> is used to represent an electricity consumption measurement. Exporters expect the records passed to them to be monotonically increasing.</p>
+<pre><code class="language-rust noplayground">/// Sensor trait, the Sensor API.
+pub trait Sensor {
+    fn get_topology(&amp;self) -&gt; Box&lt;Option&lt;Topology&gt;&gt;;
+    fn generate_topology(&amp;self) -&gt; Result&lt;Topology, Box&lt;dyn Error&gt;&gt;;
+}</code></pre>
+<p>The <code>Sensor</code> trait is used by exporters to get an instance of a topology struct.</p>
+<pre><code class="language-rust noplayground">/// Defines methods for Record instances creation
+/// and storage.
+pub trait RecordGenerator {
+    fn refresh_record(&amp;mut self);
+    fn get_records_passive(&amp;self) -&gt; Vec&lt;Record&gt;;
+    fn clean_old_records(&amp;mut self);
+}</code></pre>
+<p><code>RecordGenerator</code> is queried by exporters to obtain new records. RecordGenerator implementations are not specific to a sensor type, its purpose is to manage the record buffers of the <code>Topology</code>, <code>CPUSocket</code> and <code>Domain</code> structs (structs implement <code>RecordGenerator</code> within sensors/mod.rs). It uses the <code>RecordReader</code> trait to generate new records itself.</p>
+<pre><code class="language-rust noplayground">pub trait RecordReader {
+    fn read_record(&amp;self) -&gt; Result&lt;Record, Box&lt;dyn Error&gt;&gt;;
+}</code></pre>
+<p><code>RecordReader</code> is responsible for obtaining measurements from the underlying sensor. The <code>RecordReader</code> trait is implemented within the specific sensor’s .rs file and accounts for the differing behavior between sensors.</p>
+<pre><code class="language-rust noplayground">/// Topology struct represents the whole CPUSocket architecture,
+/// from the electricity consumption point of view,
+/// including the potentially multiple CPUSocket sockets.
+/// Owns a vector of CPUSocket structs representing each socket.
+#[derive(Debug, Clone)]
+pub struct Topology {
+    /// The CPU sockets found on the host, represented as CPUSocket instances attached to this topology
+    pub sockets: Vec&lt;CPUSocket&gt;,
+    /// ProcessTrack instance that keeps track of processes running on the host and CPU stats associated
+    pub proc_tracker: ProcessTracker,
+    /// CPU usage stats buffer
+    pub stat_buffer: Vec&lt;CPUStat&gt;,
+    /// Measurements of energy usage, stored as Record instances
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size in memory for the recor_buffer
+    pub buffer_max_kbytes: u16,
+    /// Sorted list of all domains names
+    pub domains_names: Option&lt;Vec&lt;String&gt;&gt;,
+    /// Sensor-specific data needed in the topology
+    pub _sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>The <code>Topology</code> struct implements <code>RecordReader</code> and <code>RecordGenerator</code>.
+Exporters use it to query for records and can access its fields for more specific information.
+The <code>ProcessTracker</code> field is particularly of note since it attributes energy consumption to individual processes.
+The <code>Topology</code> struct is the main point of contact between sensors and exporters.</p>
+<pre><code class="language-rust noplayground">/// CPUSocket struct represents a CPU socket (matches physical_id attribute in /proc/cpuinfo),
+/// owning CPU cores (processor in /proc/cpuinfo).
+#[derive(Debug, Clone)]
+pub struct CPUSocket {
+    /// Numerical ID of the CPU socket (physical_id in /proc/cpuinfo)
+    pub id: u16,
+    /// RAPL domains attached to the socket
+    pub domains: Vec&lt;Domain&gt;,
+    /// Text attributes linked to that socket, found in /proc/cpuinfo
+    pub attributes: Vec&lt;Vec&lt;HashMap&lt;String, String&gt;&gt;&gt;,
+    /// Path to the file that provides the counter for energy consumed by the socket, in microjoules.
+    pub counter_uj_path: String,
+    /// Comsumption records measured and stored by scaphandre for this socket.
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size of the record_buffer in kilobytes.
+    pub buffer_max_kbytes: u16,
+    /// CPU cores (core_id in /proc/cpuinfo) attached to the socket.
+    pub cpu_cores: Vec&lt;CPUCore&gt;,
+    /// Usage statistics records stored for this socket.
+    pub stat_buffer: Vec&lt;CPUStat&gt;,
+    /// Sensor-specific data that has been stored at the topology generation step.
+    #[allow(dead_code)]
+    pub sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>This struct represents a CPUSocket. It implements both <code>RecordGenerator</code> and <code>RecordReader</code>. It can be accessed by exporters via the <code>Topology</code> struct to get CPUSocket specific records.</p>
+<pre><code class="language-rust noplayground">/// Domain struct represents a part of a CPUSocket from the
+/// electricity consumption point of view.
+#[derive(Debug, Clone)]
+pub struct Domain {
+    /// Numerical ID of the RAPL domain as indicated in /sys/class/powercap/intel-rapl* folders names
+    pub id: u16,
+    /// Name of the domain as found in /sys/class/powercap/intel-rapl:X:X/name
+    pub name: String,
+    /// Path to the domain's energy counter file, microjoules extracted
+    pub counter_uj_path: String,
+    /// History of energy consumption measurements, stored as Record instances
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size of record_buffer, in kilobytes
+    pub buffer_max_kbytes: u16,
+    /// Sensor-specific data that has been stored at the topology generation step.
+    #[allow(dead_code)]
+    sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>The <code>Domain</code> struct represents a part of the CPUSocket from the electricity consumption point of view, such as the core, uncore and DRAM. It implements <code>RecordReader</code> and <code>RecordGenerator</code>.</p>
+<h2 id="how-everything-fits-together"><a class="header" href="#how-everything-fits-together">How everything fits together</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/sensor_internal_structure.png" alt=""><span class="img-wrapper"><img src="../img/sensor_internal_structure.png" alt=""></span></label></p>
+<p>The above diagram shows how exporters access records and information from the sensor structs.</p>
+<ol>
+<li>First the exporter uses the Sensor trait to get a topology struct.</li>
+<li>The sensor used (powercap_rapl, msr_rapl or another) is determined by a conditional compilation (<code>#[cfg(..)]</code>). Only one sensor module can be included in the binary, otherwise there would be multiple RecordReader implementations.</li>
+<li>The exporter calls the RecordGenerator trait on the Topology struct instance to retrieve records.</li>
+<li>For the RAPL-based sensors, the Topology struct queries records from its list of CPUSockets, which in turn query <code>Vec&lt;Domain&gt;</code> for records.</li>
+</ol>
+<h2 id="implementing-a-new-sensor"><a class="header" href="#implementing-a-new-sensor">Implementing A New Sensor</a></h2>
+<p>In essence, implementing a new sensor requires:</p>
+<ul>
+<li>
+<p>Adding a feature flag for the new sensor.</p>
+</li>
+<li>
+<p>Creating a new module under src/sensors/ that:</p>
+<ul>
+<li>Defines a struct implementing the Sensor trait.</li>
+<li>Provides RecordReader implementations for Topology, CPUSocket, and Domain.</li>
+<li>Declare it as a module in sensors/mod.rs, gated behind conditional compilation.</li>
+</ul>
+</li>
+<li>
+<p>Modifying the <code>build_sensor</code> function in main.rs and <code>get_default_sensor</code> function in lib.rs to return the new sensor.</p>
+</li>
+<li>
+<p>Modifying the <code>#[cfg()]</code> conditions to guard against conflicting trait implementations and fixing any resulting definition errors.</p>
+</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../how-to_guides/install-prometheuspush-only-rhel.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class="fa-svg angle-left">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10.8284 12.0007L15.7782 16.9504L14.364 18.3646L8 12.0007L14.364 5.63672L15.7782 7.05093L10.8284 12.0007Z"></path></svg>
+                                </span>
+                            </a>
+
+                            <a rel="next prefetch" href="../explanations/host_metrics.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                    <span class="fa-svg angle-right">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13.1717 12.0007L8.22192 7.05093L9.63614 5.63672L16.0001 12.0007L9.63614 18.3646L8.22192 16.9504L13.1717 12.0007Z"></path></svg>
+                                    </span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../how-to_guides/install-prometheuspush-only-rhel.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <span class="fa-svg angle-left">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M10.8284 12.0007L15.7782 16.9504L14.364 18.3646L8 12.0007L14.364 5.63672L15.7782 7.05093L10.8284 12.0007Z"></path></svg>
+                            </span>
+                    </a>
+
+                    <a rel="next prefetch" href="../explanations/host_metrics.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <span class="fa-svg angle-right">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13.1717 12.0007L8.22192 7.05093L9.63614 5.63672L16.0001 12.0007L9.63614 18.3646L8.22192 16.9504L13.1717 12.0007Z"></path></svg>
+                            </span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+        <script>
+            window.playground_line_numbers = true;
+        </script>
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+        <script src="../ace-2a3cd908.js"></script>
+        <script src="../mode-rust-2c9d5c9a.js"></script>
+        <script src="../editor-16ca416c.js"></script>
+        <script src="../theme-dawn-4493f9c8.js"></script>
+        <script src="../theme-tomorrow_night-9dbe62a9.js"></script>
+
+        <script src="../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../mark-09e88c2c.min.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
+
+        <script src="../clipboard-1626706a.min.js"></script>
+        <script src="../highlight-abc7f01d.js"></script>
+        <script src="../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

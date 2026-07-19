@@ -35,10 +35,10 @@
             const path_to_root = "../";
             const default_light_theme = "hubblo";
             const default_dark_theme = "hubblo";
-            window.path_to_searchindex_js = "../searchindex-09ad18d9.js";
+            window.path_to_searchindex_js = "../searchindex-040e180e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-a43539e4.js"></script>
+        <script src="../toc-933ede68.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,26 +192,26 @@
 <h3 id="how-a-computer-works-on-multiple-jobs-at-the-same-time"><a class="header" href="#how-a-computer-works-on-multiple-jobs-at-the-same-time">How a computer works on multiple jobs at the same time</a></h3>
 <p>When we first think about how much energy a single process running in a computer might use, we might start with a mental model that looks like the figure below, with large, uninterrupted chunks of compute time allocated to each process.</p>
 <p>This is easy to understand, and it matches how we might be billed for a share of a larger machine when paying for cloud services.</p>
-<p><img src="../img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"><span class="img-wrapper"><img src="../img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"></span></label></p>
 <h4 id="timesharing-of-work"><a class="header" href="#timesharing-of-work">Timesharing of work</a></h4>
 <p>However, if the reality was <em>exactly</em> like this diagram, our computers would only ever be able to do one thing at a time. It’s more accurate and helpful to think of computers working on lots of different jobs at the same time - they work on one job for short interval of time, then another, and another and so one. You’ll often see these small intervals of time referred to as <em><a href="https://www.anshulpatel.in/posts/linux_cpu_percentage/">jiffies</a></em>.</p>
-<p><img src="../img/jiffies.png" alt="work on jobs is split into jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/jiffies.png" alt="work on jobs is split into jiffies"><span class="img-wrapper"><img src="../img/jiffies.png" alt="work on jobs is split into jiffies"></span></label></p>
 <p>In a given amount of time, some jobs that are prioritized or more resource intensive will use more jiffies than others. Fortunately, each job keeps a running total of the total jiffies allocated to it, so if we know how many jiffies have been used in total, it can give us an idea how much of a machine’s resources are being used by a given process.</p>
-<p><img src="../img/total-time-share.png" alt="work on jobs is split into jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/total-time-share.png" alt="work on jobs is split into jiffies"><span class="img-wrapper"><img src="../img/total-time-share.png" alt="work on jobs is split into jiffies"></span></label></p>
 <h3 id="going-from-share-of-resources-to-actual-power-figures"><a class="header" href="#going-from-share-of-resources-to-actual-power-figures">Going from share of resources to actual power figures</a></h3>
 <p>It’s possible without Scaphandre to understand how large a share of a machines’ resources are being used by a given process.</p>
 <p>This is useful, by itself, but if we want to understand how much <em>power</em> is used per process, not just the share of the machine’s resources, we need to know how much power is being used by the machine in absolute terms.</p>
 <p>To do this, we need a sensor of some kind to track power usage by the machine itself. Some servers have these, like with Intel’s RAPL sensors, which we cover in more detail later on. This makes it possible to understand how much power is being used by CPUs, GPUs and so on, in terms of watts, or, if we are looking at just a single process, various fractions of a watt.</p>
-<p><img src="../img/power-over-time.png" alt="Sensors provide power over time"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/power-over-time.png" alt="Sensors provide power over time"><span class="img-wrapper"><img src="../img/power-over-time.png" alt="Sensors provide power over time"></span></label></p>
 <p>To understand the power used by a single process we combine both of these ideas. We count the jiffies used by <em>our</em> job when it’s being worked on, and for each jiffy, we check how much power is being drawn at those moments in time.</p>
-<p><img src="../img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"><span class="img-wrapper"><img src="../img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"></span></label></p>
 <p>Finally, when we group together all the power readings for all our jiffies over a given time period, we can arrive at a usable figure for how much power has been used, in terms of watt hours.</p>
 <p>Once we have a figure in terms of watt hours, there are various ways we can convert this to environmental impact. A common way is to use an <em>emission factor</em> for the electricity used, to turn the power consumption data into an estimate of associated carbon emissions.</p>
-<p><img src="../img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"><span class="img-wrapper"><img src="../img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"></span></label></p>
 <h3 id="working-with-virtualisation-and-multiple-processors"><a class="header" href="#working-with-virtualisation-and-multiple-processors">Working with virtualisation and multiple processors</a></h3>
 <p>While the reality is again more complicated than the diagram below, the same ideas broadly apply when you introduce multiple processors too.</p>
 <p>If you are able to read from sensors that can share how much power is being used by the various processors at work, and know how much of the time is being allocated to our processes during those moments, you can get a good idea of what these figures are, at a per-process level.</p>
-<p><img src="../img/multiple-processors.png" alt="Seeing this with multiple processors"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="../img/multiple-processors.png" alt="Seeing this with multiple processors"><span class="img-wrapper"><img src="../img/multiple-processors.png" alt="Seeing this with multiple processors"></span></label></p>
 <p>Things get a bit more complicated with virtualised environments, because in many cases, virtual machines only have a partial view of the system they are part of, and frequently do not have access to any power usage figures from the host physical machine.</p>
 <p>However, if a guest virtual machine or guest container <em>does</em> have access to readings provided by the host physical machine, it is possible to work out the same kinds of per-process power figures. Scaphandre supports exposing these kinds of power readings to virtual machines and containers, which means, if you are running on infrastructure that is running scaphandre and exposing these readings, you can see these figures for the energy used by your own processes.</p>
 <hr>
@@ -275,22 +275,6 @@ RAPL stands for <a href="https://01.org/blogs/2014/running-average-power-limit-%
         <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
         <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
 
-        <!-- Livereload script (if served using the cli tool) -->
-        <script>
-            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
-            const socket = new WebSocket(wsAddress);
-            socket.onmessage = function (event) {
-                if (event.data === "reload") {
-                    socket.close();
-                    location.reload();
-                }
-            };
-
-            window.onbeforeunload = function() {
-                socket.close();
-            }
-        </script>
 
         <script>
             window.playground_line_numbers = true;
@@ -308,7 +292,7 @@ RAPL stands for <a href="https://01.org/blogs/2014/running-average-power-limit-%
 
         <script src="../elasticlunr-ef4e11c1.min.js"></script>
         <script src="../mark-09e88c2c.min.js"></script>
-        <script src="../searcher-c2a407aa.js"></script>
+        <script src="../searcher-09f2665d.js"></script>
 
         <script src="../clipboard-1626706a.min.js"></script>
         <script src="../highlight-abc7f01d.js"></script>

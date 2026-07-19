@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "hubblo";
             const default_dark_theme = "hubblo";
-            window.path_to_searchindex_js = "searchindex-09ad18d9.js";
+            window.path_to_searchindex_js = "searchindex-040e180e.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-a43539e4.js"></script>
+        <script src="toc-933ede68.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -344,12 +344,7 @@ docker-compose up -d
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="compile-scaphandre-from-source-gnulinux"><a class="header" href="#compile-scaphandre-from-source-gnulinux">Compile scaphandre from source (GNU/Linux)</a></h1>
-<p>We recommand using this version of the rust toolchain or later:</p>
-<pre><code>cargo --version
-cargo 1.48.0 (65cbdd2dc 2020-10-14)
-rustc --version
-rustc 1.48.0 (7eac88abb 2020-11-16)
-</code></pre>
+<p>We recommand using the latest version available of the rust toolchain, as the tests are calling for the latest version before running.</p>
 <p>To be sure to be up to date, you may install rust from the <a href="https://www.rust-lang.org/">official website</a> instead of your package manager.</p>
 <p>To hack <em>scaph</em>, or simply be up to date with latest developments, you can download scaphandre from the main branch:</p>
 <pre><code>git clone https://github.com/hubblo-org/scaphandre.git
@@ -363,7 +358,7 @@ cargo build # binary path is target/debug/scaphandre
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="compilation-for-windows-experimental"><a class="header" href="#compilation-for-windows-experimental">Compilation for Windows (experimental)</a></h1>
 <p>Scaphandre, on Windows, needs a kernel driver to get the same metrics as it does with powercap on GNU/Linux. This driver is available on <a href="https://github.com/hubblo-org/windows-rapl-driver/">this repository</a>. Please refer to this project to get either pre-compiled binaries (available soon) or to follow the compilation procedure.</p>
-<p><img src="https://repository-images.githubusercontent.com/421079628/f695abc0-c8e6-46a3-a6f4-6c7c0f617b87" alt="Scaphandre’s dependencies on Windows and GNU/Linux"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://repository-images.githubusercontent.com/421079628/f695abc0-c8e6-46a3-a6f4-6c7c0f617b87" alt="Scaphandre’s dependencies on Windows and GNU/Linux"><span class="img-wrapper"><img src="https://repository-images.githubusercontent.com/421079628/f695abc0-c8e6-46a3-a6f4-6c7c0f617b87" alt="Scaphandre’s dependencies on Windows and GNU/Linux"></span></label></p>
 <p>Once you have a working driver, you can compile Scaphandre, with the Rust for Windows usual toolkit.</p>
 <p>For now, all Scaphandre features are not supported on windows. Use the following command line to build the binary :</p>
 <pre><code>cargo build --no-default-features --features "prometheus json riemann"
@@ -506,7 +501,7 @@ The scaphandre agent on the hypervisor will <strong>compute the metrics meaningf
 </code></pre>
 <p>Here we assume that scaphandre/the prometheus exporter is running on port number <code>8080</code>.</p>
 <p>Here is how it looks, creating a panel in grafana:</p>
-<p><img src="grafana-edit.png" alt=""></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="grafana-edit.png" alt=""><span class="img-wrapper"><img src="grafana-edit.png" alt=""></span></label></p>
 <p>Those labels are explained in much more detail <a href="#scaph_process_power_consumption_microwatts">here</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="install-scaphandre-with-only-prometheus-push-exporter-compiled-for-prometheus-push-gateway-on-rhel-8-and-9"><a class="header" href="#install-scaphandre-with-only-prometheus-push-exporter-compiled-for-prometheus-push-gateway-on-rhel-8-and-9">Install Scaphandre with only Prometheus-push exporter compiled, for Prometheus Push Gateway, on RHEL 8 and 9</a></h1>
@@ -554,6 +549,134 @@ service_name: scaphandre-prometheuspush
 </code></pre>
 <p>Ensure to change those to match your context, including changing rhel version if needed (8 and 9 are supported) and parameters to reach the Push Gateway on the network.</p>
 <div style="break-before: page; page-break-before: always;"></div>
+<h1 id="how-to-start-implementing-a-new-sensor"><a class="header" href="#how-to-start-implementing-a-new-sensor">How To Start Implementing A New Sensor</a></h1>
+<p>This guide provides an overview of the internal architecture of sensors and the steps to implement a new sensor without touching exporter code.</p>
+<h2 id="important-structs-and-traits"><a class="header" href="#important-structs-and-traits">Important Structs and Traits</a></h2>
+<p>First an overview of the the structs and traits defined in sensors/mod.rs.</p>
+<pre><code class="language-rust noplayground">pub struct Record {
+    pub timestamp: Duration,
+    pub value: String,
+    pub unit: units::Unit,
+}</code></pre>
+<p><code>Record</code> is used to represent an electricity consumption measurement. Exporters expect the records passed to them to be monotonically increasing.</p>
+<pre><code class="language-rust noplayground">/// Sensor trait, the Sensor API.
+pub trait Sensor {
+    fn get_topology(&amp;self) -&gt; Box&lt;Option&lt;Topology&gt;&gt;;
+    fn generate_topology(&amp;self) -&gt; Result&lt;Topology, Box&lt;dyn Error&gt;&gt;;
+}</code></pre>
+<p>The <code>Sensor</code> trait is used by exporters to get an instance of a topology struct.</p>
+<pre><code class="language-rust noplayground">/// Defines methods for Record instances creation
+/// and storage.
+pub trait RecordGenerator {
+    fn refresh_record(&amp;mut self);
+    fn get_records_passive(&amp;self) -&gt; Vec&lt;Record&gt;;
+    fn clean_old_records(&amp;mut self);
+}</code></pre>
+<p><code>RecordGenerator</code> is queried by exporters to obtain new records. RecordGenerator implementations are not specific to a sensor type, its purpose is to manage the record buffers of the <code>Topology</code>, <code>CPUSocket</code> and <code>Domain</code> structs (structs implement <code>RecordGenerator</code> within sensors/mod.rs). It uses the <code>RecordReader</code> trait to generate new records itself.</p>
+<pre><code class="language-rust noplayground">pub trait RecordReader {
+    fn read_record(&amp;self) -&gt; Result&lt;Record, Box&lt;dyn Error&gt;&gt;;
+}</code></pre>
+<p><code>RecordReader</code> is responsible for obtaining measurements from the underlying sensor. The <code>RecordReader</code> trait is implemented within the specific sensor’s .rs file and accounts for the differing behavior between sensors.</p>
+<pre><code class="language-rust noplayground">/// Topology struct represents the whole CPUSocket architecture,
+/// from the electricity consumption point of view,
+/// including the potentially multiple CPUSocket sockets.
+/// Owns a vector of CPUSocket structs representing each socket.
+#[derive(Debug, Clone)]
+pub struct Topology {
+    /// The CPU sockets found on the host, represented as CPUSocket instances attached to this topology
+    pub sockets: Vec&lt;CPUSocket&gt;,
+    /// ProcessTrack instance that keeps track of processes running on the host and CPU stats associated
+    pub proc_tracker: ProcessTracker,
+    /// CPU usage stats buffer
+    pub stat_buffer: Vec&lt;CPUStat&gt;,
+    /// Measurements of energy usage, stored as Record instances
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size in memory for the recor_buffer
+    pub buffer_max_kbytes: u16,
+    /// Sorted list of all domains names
+    pub domains_names: Option&lt;Vec&lt;String&gt;&gt;,
+    /// Sensor-specific data needed in the topology
+    pub _sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>The <code>Topology</code> struct implements <code>RecordReader</code> and <code>RecordGenerator</code>.
+Exporters use it to query for records and can access its fields for more specific information.
+The <code>ProcessTracker</code> field is particularly of note since it attributes energy consumption to individual processes.
+The <code>Topology</code> struct is the main point of contact between sensors and exporters.</p>
+<pre><code class="language-rust noplayground">/// CPUSocket struct represents a CPU socket (matches physical_id attribute in /proc/cpuinfo),
+/// owning CPU cores (processor in /proc/cpuinfo).
+#[derive(Debug, Clone)]
+pub struct CPUSocket {
+    /// Numerical ID of the CPU socket (physical_id in /proc/cpuinfo)
+    pub id: u16,
+    /// RAPL domains attached to the socket
+    pub domains: Vec&lt;Domain&gt;,
+    /// Text attributes linked to that socket, found in /proc/cpuinfo
+    pub attributes: Vec&lt;Vec&lt;HashMap&lt;String, String&gt;&gt;&gt;,
+    /// Path to the file that provides the counter for energy consumed by the socket, in microjoules.
+    pub counter_uj_path: String,
+    /// Comsumption records measured and stored by scaphandre for this socket.
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size of the record_buffer in kilobytes.
+    pub buffer_max_kbytes: u16,
+    /// CPU cores (core_id in /proc/cpuinfo) attached to the socket.
+    pub cpu_cores: Vec&lt;CPUCore&gt;,
+    /// Usage statistics records stored for this socket.
+    pub stat_buffer: Vec&lt;CPUStat&gt;,
+    /// Sensor-specific data that has been stored at the topology generation step.
+    #[allow(dead_code)]
+    pub sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>This struct represents a CPUSocket. It implements both <code>RecordGenerator</code> and <code>RecordReader</code>. It can be accessed by exporters via the <code>Topology</code> struct to get CPUSocket specific records.</p>
+<pre><code class="language-rust noplayground">/// Domain struct represents a part of a CPUSocket from the
+/// electricity consumption point of view.
+#[derive(Debug, Clone)]
+pub struct Domain {
+    /// Numerical ID of the RAPL domain as indicated in /sys/class/powercap/intel-rapl* folders names
+    pub id: u16,
+    /// Name of the domain as found in /sys/class/powercap/intel-rapl:X:X/name
+    pub name: String,
+    /// Path to the domain's energy counter file, microjoules extracted
+    pub counter_uj_path: String,
+    /// History of energy consumption measurements, stored as Record instances
+    pub record_buffer: Vec&lt;Record&gt;,
+    /// Maximum size of record_buffer, in kilobytes
+    pub buffer_max_kbytes: u16,
+    /// Sensor-specific data that has been stored at the topology generation step.
+    #[allow(dead_code)]
+    sensor_data: HashMap&lt;String, String&gt;,
+}</code></pre>
+<p>The <code>Domain</code> struct represents a part of the CPUSocket from the electricity consumption point of view, such as the core, uncore and DRAM. It implements <code>RecordReader</code> and <code>RecordGenerator</code>.</p>
+<h2 id="how-everything-fits-together"><a class="header" href="#how-everything-fits-together">How everything fits together</a></h2>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/sensor_internal_structure.png" alt=""><span class="img-wrapper"><img src="img/sensor_internal_structure.png" alt=""></span></label></p>
+<p>The above diagram shows how exporters access records and information from the sensor structs.</p>
+<ol>
+<li>First the exporter uses the Sensor trait to get a topology struct.</li>
+<li>The sensor used (powercap_rapl, msr_rapl or another) is determined by a conditional compilation (<code>#[cfg(..)]</code>). Only one sensor module can be included in the binary, otherwise there would be multiple RecordReader implementations.</li>
+<li>The exporter calls the RecordGenerator trait on the Topology struct instance to retrieve records.</li>
+<li>For the RAPL-based sensors, the Topology struct queries records from its list of CPUSockets, which in turn query <code>Vec&lt;Domain&gt;</code> for records.</li>
+</ol>
+<h2 id="implementing-a-new-sensor"><a class="header" href="#implementing-a-new-sensor">Implementing A New Sensor</a></h2>
+<p>In essence, implementing a new sensor requires:</p>
+<ul>
+<li>
+<p>Adding a feature flag for the new sensor.</p>
+</li>
+<li>
+<p>Creating a new module under src/sensors/ that:</p>
+<ul>
+<li>Defines a struct implementing the Sensor trait.</li>
+<li>Provides RecordReader implementations for Topology, CPUSocket, and Domain.</li>
+<li>Declare it as a module in sensors/mod.rs, gated behind conditional compilation.</li>
+</ul>
+</li>
+<li>
+<p>Modifying the <code>build_sensor</code> function in main.rs and <code>get_default_sensor</code> function in lib.rs to return the new sensor.</p>
+</li>
+<li>
+<p>Modifying the <code>#[cfg()]</code> conditions to guard against conflicting trait implementations and fixing any resulting definition errors.</p>
+</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
 <h1 id="explanations-about-host-level-power-and-energy-metrics"><a class="header" href="#explanations-about-host-level-power-and-energy-metrics">Explanations about host level power and energy metrics.</a></h1>
 <p>This is true starting <strong>from Scaphandre &gt;= 1.0.</strong></p>
 <p>There are several <a href="#metrics-exposed-by-scaphandre">metrics</a> available at the host level in Scaphandre:</p>
@@ -580,26 +703,26 @@ service_name: scaphandre-prometheuspush
 <h3 id="how-a-computer-works-on-multiple-jobs-at-the-same-time"><a class="header" href="#how-a-computer-works-on-multiple-jobs-at-the-same-time">How a computer works on multiple jobs at the same time</a></h3>
 <p>When we first think about how much energy a single process running in a computer might use, we might start with a mental model that looks like the figure below, with large, uninterrupted chunks of compute time allocated to each process.</p>
 <p>This is easy to understand, and it matches how we might be billed for a share of a larger machine when paying for cloud services.</p>
-<p><img src="img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"><span class="img-wrapper"><img src="img/what-scaphandre-does.png" alt="what scaphandre does - per process power usage"></span></label></p>
 <h4 id="timesharing-of-work"><a class="header" href="#timesharing-of-work">Timesharing of work</a></h4>
 <p>However, if the reality was <em>exactly</em> like this diagram, our computers would only ever be able to do one thing at a time. It’s more accurate and helpful to think of computers working on lots of different jobs at the same time - they work on one job for short interval of time, then another, and another and so one. You’ll often see these small intervals of time referred to as <em><a href="https://www.anshulpatel.in/posts/linux_cpu_percentage/">jiffies</a></em>.</p>
-<p><img src="img/jiffies.png" alt="work on jobs is split into jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/jiffies.png" alt="work on jobs is split into jiffies"><span class="img-wrapper"><img src="img/jiffies.png" alt="work on jobs is split into jiffies"></span></label></p>
 <p>In a given amount of time, some jobs that are prioritized or more resource intensive will use more jiffies than others. Fortunately, each job keeps a running total of the total jiffies allocated to it, so if we know how many jiffies have been used in total, it can give us an idea how much of a machine’s resources are being used by a given process.</p>
-<p><img src="img/total-time-share.png" alt="work on jobs is split into jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/total-time-share.png" alt="work on jobs is split into jiffies"><span class="img-wrapper"><img src="img/total-time-share.png" alt="work on jobs is split into jiffies"></span></label></p>
 <h3 id="going-from-share-of-resources-to-actual-power-figures"><a class="header" href="#going-from-share-of-resources-to-actual-power-figures">Going from share of resources to actual power figures</a></h3>
 <p>It’s possible without Scaphandre to understand how large a share of a machines’ resources are being used by a given process.</p>
 <p>This is useful, by itself, but if we want to understand how much <em>power</em> is used per process, not just the share of the machine’s resources, we need to know how much power is being used by the machine in absolute terms.</p>
 <p>To do this, we need a sensor of some kind to track power usage by the machine itself. Some servers have these, like with Intel’s RAPL sensors, which we cover in more detail later on. This makes it possible to understand how much power is being used by CPUs, GPUs and so on, in terms of watts, or, if we are looking at just a single process, various fractions of a watt.</p>
-<p><img src="img/power-over-time.png" alt="Sensors provide power over time"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/power-over-time.png" alt="Sensors provide power over time"><span class="img-wrapper"><img src="img/power-over-time.png" alt="Sensors provide power over time"></span></label></p>
 <p>To understand the power used by a single process we combine both of these ideas. We count the jiffies used by <em>our</em> job when it’s being worked on, and for each jiffy, we check how much power is being drawn at those moments in time.</p>
-<p><img src="img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"><span class="img-wrapper"><img src="img/power-and-share-of-usage.png" alt="Combined we can see how much the power during ‘our’ jiffies"></span></label></p>
 <p>Finally, when we group together all the power readings for all our jiffies over a given time period, we can arrive at a usable figure for how much power has been used, in terms of watt hours.</p>
 <p>Once we have a figure in terms of watt hours, there are various ways we can convert this to environmental impact. A common way is to use an <em>emission factor</em> for the electricity used, to turn the power consumption data into an estimate of associated carbon emissions.</p>
-<p><img src="img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"><span class="img-wrapper"><img src="img/power-by-process.png" alt="Combined we can see how much the power during ‘our’ jiffies"></span></label></p>
 <h3 id="working-with-virtualisation-and-multiple-processors"><a class="header" href="#working-with-virtualisation-and-multiple-processors">Working with virtualisation and multiple processors</a></h3>
 <p>While the reality is again more complicated than the diagram below, the same ideas broadly apply when you introduce multiple processors too.</p>
 <p>If you are able to read from sensors that can share how much power is being used by the various processors at work, and know how much of the time is being allocated to our processes during those moments, you can get a good idea of what these figures are, at a per-process level.</p>
-<p><img src="img/multiple-processors.png" alt="Seeing this with multiple processors"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="img/multiple-processors.png" alt="Seeing this with multiple processors"><span class="img-wrapper"><img src="img/multiple-processors.png" alt="Seeing this with multiple processors"></span></label></p>
 <p>Things get a bit more complicated with virtualised environments, because in many cases, virtual machines only have a partial view of the system they are part of, and frequently do not have access to any power usage figures from the host physical machine.</p>
 <p>However, if a guest virtual machine or guest container <em>does</em> have access to readings provided by the host physical machine, it is possible to work out the same kinds of per-process power figures. Scaphandre supports exposing these kinds of power readings to virtual machines and containers, which means, if you are running on infrastructure that is running scaphandre and exposing these readings, you can see these figures for the energy used by your own processes.</p>
 <hr>
@@ -649,7 +772,7 @@ RAPL stands for <a href="https://01.org/blogs/2014/running-average-power-limit-%
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="explanation-on-rapl--running-average-power-limit-domains-what-we-think-we-know-so-far"><a class="header" href="#explanation-on-rapl--running-average-power-limit-domains-what-we-think-we-know-so-far">Explanation on RAPL / Running Average Power Limit domains: what we (think we) know so far</a></h1>
 <p>RAPL stands for “Running Average Power Limit”, it is a feature on Intel/AMD x86 CPU’s (manufactured after 2012) that allows to set limits on power used by the CPU and other components. This feature also allows to just get “measurements” (mind the double quotes, as at least part of the numbers RAPL gives are coming from estimations/modeling) of components power usage.</p>
-<p><img src="explanations/rapl.png" alt="RAPL domains"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="explanations/rapl.png" alt="RAPL domains"><span class="img-wrapper"><img src="explanations/rapl.png" alt="RAPL domains"></span></label></p>
 <p>It is composed of “domains”, that, in 2023, may include:</p>
 <ul>
 <li><strong>Core/PP0</strong>: Energy consumed by the CPU Cores themselves.</li>
@@ -904,11 +1027,11 @@ First create a tmpfs mount point to isolate metrics for that virtual machine:</p
 <p>You can edit the vm properties using <code>sudo virsh edit &lt;DOMAIN_NAME&gt;</code> using your usual editor. But it is more convenient to use virtual-manager, as explained in the following screenshots.</p>
 <p><em>It also helps to define the correct syntax which probably depends from the qemu version. You can check that the above configuration is slightly different form the one below</em>.</p>
 <p>a. Right click in the hardware menu:
-<img src="references/images/virtualmgr00.png" alt="virtualmgr00"></p>
+<label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="references/images/virtualmgr00.png" alt="virtualmgr00"><span class="img-wrapper"><img src="references/images/virtualmgr00.png" alt="virtualmgr00"></span></label></p>
 <p>b. Enter the following parameters:
-<img src="references/images/virtualmgr01.png" alt="virtualmgr01"></p>
+<label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="references/images/virtualmgr01.png" alt="virtualmgr01"><span class="img-wrapper"><img src="references/images/virtualmgr01.png" alt="virtualmgr01"></span></label></p>
 <p>c. XML generated as a result:
-<img src="references/images/virtualmgr02.png" alt="virtualmgr02"></p>
+<label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="references/images/virtualmgr02.png" alt="virtualmgr02"><span class="img-wrapper"><img src="references/images/virtualmgr02.png" alt="virtualmgr02"></span></label></p>
 <ol start="4">
 <li>
 <p>Ensure the VM has been started once the configuration is applied, then mount the filesystem on the VM/guest:</p>
@@ -928,7 +1051,7 @@ First create a tmpfs mount point to isolate metrics for that virtual machine:</p
 </ol>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="riemann-exporter"><a class="header" href="#riemann-exporter">Riemann exporter</a></h1>
-<p><img src="references/images/riemann_exporter.png" alt="riemann exporter"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="references/images/riemann_exporter.png" alt="riemann exporter"><span class="img-wrapper"><img src="references/images/riemann_exporter.png" alt="riemann exporter"></span></label></p>
 <h2 id="usage-4"><a class="header" href="#usage-4">Usage</a></h2>
 <p>You can launch the Riemann exporter this way (running the default powercap_rapl sensor):</p>
 <pre><code>scaphandre riemann
@@ -1051,7 +1174,7 @@ Options:
   -h, --help                         Print help</code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="warp10-exporter"><a class="header" href="#warp10-exporter">Warp10 exporter</a></h1>
-<p><img src="references/images/warp10.png" alt="warp10 exporter"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="references/images/warp10.png" alt="warp10 exporter"><span class="img-wrapper"><img src="references/images/warp10.png" alt="warp10 exporter"></span></label></p>
 <h2 id="usage-6"><a class="header" href="#usage-6">Usage</a></h2>
 <p>You can launch the Warp10 exporter this way (running the default powercap_rapl sensor):</p>
 <pre><code>scaphandre warp10
@@ -1146,7 +1269,7 @@ and <a href="https://www.phoronix.com/scan.php?page=news_item&amp;px=AMD-RAPL-Li
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="why-"><a class="header" href="#why-">Why ?</a></h1>
 <p>We are facing the biggest challenge of mankind history: to make our activities sustainable enough to not jeopardize our future.</p>
-<p><img src="https://bpetit.nce.re/temperature-anomaly.svg" alt="Global average temperature anomaly"></p>
+<p><label class="checkbox-label"><input class="checkbox-img" type="checkbox"><img src="https://bpetit.nce.re/temperature-anomaly.svg" alt="Global average temperature anomaly"><span class="img-wrapper"><img src="https://bpetit.nce.re/temperature-anomaly.svg" alt="Global average temperature anomaly"></span></label></p>
 <p>To match the Paris agreement objective of not going further than +2 Celcius degrees on average in 2100, we need to transform our industries.
 The tech industry is no exception and we need to make sure that its benefits are not cancelled (or worse) by its negative impact.</p>
 <p>Measuring power consumption in tech services infrastructures is not as easy as it seems. We often rely on physical devices to do that and need to build in-house data pipelines to get those metrics useful. Furthermore this doesn’t give fine-grained data regarding applications/processes power consumption but only the host power consumption.
@@ -1315,22 +1438,6 @@ Modules that are dedicated to send this data to a given channel or remote system
         <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
         <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
 
-        <!-- Livereload script (if served using the cli tool) -->
-        <script>
-            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
-            const socket = new WebSocket(wsAddress);
-            socket.onmessage = function (event) {
-                if (event.data === "reload") {
-                    socket.close();
-                    location.reload();
-                }
-            };
-
-            window.onbeforeunload = function() {
-                socket.close();
-            }
-        </script>
 
         <script>
             window.playground_line_numbers = true;
@@ -1348,7 +1455,7 @@ Modules that are dedicated to send this data to a given channel or remote system
 
         <script src="elasticlunr-ef4e11c1.min.js"></script>
         <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-c2a407aa.js"></script>
+        <script src="searcher-09f2665d.js"></script>
 
         <script src="clipboard-1626706a.min.js"></script>
         <script src="highlight-abc7f01d.js"></script>
